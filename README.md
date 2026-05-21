@@ -1,3 +1,9 @@
+# check-cable-worker
+
+Cloudflare worker to check for outages at Vodafone.
+
+> :warning: Unfortunately, the Vodafone API cannot be called from Cloudflare. So this project does not work in its current state.
+
 ## Usage
 
 You can run the Worker defined by your new project by executing `wrangler dev` in this
