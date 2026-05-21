@@ -5,8 +5,6 @@ from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, Field
 
-from utils import error
-
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
@@ -64,9 +62,8 @@ async def app_state_manager(kv: KVStore) -> AsyncGenerator[AppState]:
     state = await AppState.load(kv)
     try:
         yield state
-    except Exception as e:
+    except Exception:
         state.last_run_errored = True
-        error("Error during scheduled run: %s", e)
         raise
     else:
         state.last_run_errored = False

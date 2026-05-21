@@ -72,14 +72,15 @@ async def post(
     if isinstance(payload, dict):
         payload = json.dumps(payload, ensure_ascii=True)
 
-    debug("Requesting '%s' with payload: %s", url, payload)
+    debug(f"Requesting '{url}' with payload:", payload)
     resp = await fetch(
         url,
         method=HTTPMethod.POST,
         headers=headers,
         body=payload,
     )
-    debug("Got response: %s, (%d)", resp.status_text, resp.status)
+    text = await resp.clone().text()
+    debug(f"Got response {resp.status} ({resp.status_text}):\n", text[:300])
 
     if not resp.ok:
         await _handle_api_error(resp, url)
@@ -100,7 +101,8 @@ async def _get_json_or_raise(resp: Response, path: str) -> Any:
     try:
         json_data = await resp.json()
     except Exception as e:
-        raise FetchError("Invalid JSON", path=path) from e
+        text = await resp.text()
+        raise FetchError(f"Invalid JSON\n{text[:300]}", path=path) from e
 
-    debug("Got JSON: %s", json_data)
+    debug("Got JSON:", json_data)
     return json_data

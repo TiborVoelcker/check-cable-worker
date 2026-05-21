@@ -42,7 +42,7 @@ class VodafoneClient:
         if not isinstance(first, dict) or "addressId" not in first:
             raise VodafoneApiError("Missing addressId", path="validateAddress")
 
-        debug("Validated address, got addressId: %s", first["addressId"])
+        debug(f"Validated address, got addressId: {first['addressId']}")
 
         return int(first["addressId"])
 
@@ -66,4 +66,4 @@ class VodafoneClient:
             info("No faults found")
         else:
             for fault in faults:
-                info("Retrieved fault info: %s", fault.to_message())
+                info(f"Retrieved fault info: {fault.to_message()}")

@@ -39,7 +39,7 @@ class NtfyClient:
         await post(self._url, message, headers)
 
     async def publish_error(self, error: Exception) -> None:
-        info("Publishing error to NTFY: %s", error)
+        info("Publishing error to NTFY:", error)
         await self.publish(
             title="Error in check-cable-worker",
             message=str(error),
