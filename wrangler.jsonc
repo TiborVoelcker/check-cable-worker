@@ -24,7 +24,8 @@
 	},
 	"kv_namespaces": [
 		{
-			"binding": "STATE"
+			"binding": "STATE",
+			"id": "fafe07606abc4555bb09a7d9c3d034c8"
 		}
 	],
 	"secrets": {
