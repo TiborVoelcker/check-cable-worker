@@ -1,32 +1,18 @@
 from __future__ import annotations
 
-import json
-from http import HTTPMethod
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
-from workers import Response, fetch
 
 from app_state import FaultInfo
-from utils import FetchError, debug, info
+from utils import FetchError, debug, info, post
 
 if TYPE_CHECKING:
     from config import VodafoneAddress
 
 
-class VodafoneApiError(Exception):
-    def __init__(
-        self,
-        message: str,
-        *,
-        path: str,
-        status: int | None = None,
-    ) -> None:
-        self.status = status
-        self.path = path
-
-        message = f"Error requesting '/{path}': " + message
-        super().__init__(message)
+class VodafoneApiError(FetchError):
+    pass
 
 
 class VodafoneClient:
@@ -41,46 +27,11 @@ class VodafoneClient:
             "accept": "application/json",
         }
 
-    async def _post_json(self, path: str, payload: dict[str, Any]) -> Any:
-        url = f"{self._BASE}/{path.lstrip('/')}"
-        json_string = json.dumps(payload, ensure_ascii=True)
-        debug(
-            "Requesting '%s' with with headers: %s, payload: %s",
-            url,
-            self._headers,
-            json_string,
-        )
-        resp = await fetch(
-            url,
-            method=HTTPMethod.POST,
-            headers=self._headers,
-            body=json_string,
-        )
-        debug("Vodafone API response for %s: HTTP %d", path, resp.status)
-
-        if not resp.ok:
-            await self._handle_api_error(resp, path)
-
-        return await self._get_json_or_raise(resp, path)
-
-    async def _handle_api_error(self, resp: Response, path: str) -> None:
-        text = await resp.text()
-        msg = f"HTTP {resp.status}\n{text[:300]}"
-        raise VodafoneApiError(msg, path=path, status=resp.status)
-
-    async def _get_json_or_raise(self, resp: Response, path: str) -> Any:
-        try:
-            json_data = await resp.json()
-        except Exception as e:
-            raise VodafoneApiError("Invalid JSON", path=path) from e
-
-        debug("Vodafone API JSON for %s: %s", path, json_data)
-        return json_data
-
     async def validate_address(self, address: VodafoneAddress) -> int:
+        url = f"{self._BASE}/validateAddress"
         payload = address.model_dump(by_alias=True)
 
-        data = await self._post_json("validateAddress", payload)
+        data = await post(url, payload, self._headers, return_json=True)
         if not data or not isinstance(data, list):
             raise VodafoneApiError(
                 f"Unexpected payload\nGot: {data!r}",
@@ -96,8 +47,10 @@ class VodafoneClient:
         return int(first["addressId"])
 
     async def fault_info(self, address_id: int) -> list[FaultInfo]:
-        data = await self._post_json("faultinfo", {"addressId": str(address_id)})
+        url = f"{self._BASE}/faultinfo"
+        payload = {"addressId": str(address_id)}
 
+        data = await post(url, payload, self._headers, return_json=True)
         try:
             ta = TypeAdapter(list[FaultInfo])
             fault_infos = ta.validate_python(data["faultInfos"])

@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from http import HTTPMethod
 from typing import TYPE_CHECKING
 
-from workers import fetch
-
-from utils import debug, info
+from utils import info, post
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable
@@ -39,22 +36,7 @@ class NtfyClient:
         if priority is not None:
             headers["x-priority"] = str(priority)
 
-        debug(
-            "Publishing to NTFY: title=%r, tags=%r, priority=%r",
-            title,
-            tags,
-            priority,
-        )
-        resp = await fetch(
-            self._url,
-            method=HTTPMethod.POST,
-            headers=headers,
-            body=message,
-        )
-        debug("NTFY publish response: HTTP %d", resp.status)
-        if not resp.ok:
-            body = await resp.text()
-            raise NtfyError(f"NTFY publish failed (HTTP {resp.status}: {body[:300]})")
+        await post(self._url, message, headers)
 
     async def publish_error(self, error: Exception) -> None:
         info("Publishing error to NTFY: %s", error)

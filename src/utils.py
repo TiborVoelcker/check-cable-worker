@@ -1,5 +1,10 @@
+import json
+from http import HTTPMethod
+from typing import Any, overload
+
 import js
 from pyodide.ffi import to_js
+from workers import Response, fetch
 
 
 def dict_to_js(d: dict) -> js.Object:
@@ -20,3 +25,82 @@ def info(*args) -> None:
 
 def error(*args) -> None:
     js.console.error(*args)
+
+
+class FetchError(Exception):
+    def __init__(
+        self,
+        message: str,
+        *,
+        path: str,
+        status: int | None = None,
+    ) -> None:
+        self.status = status
+        self.path = path
+
+        message = f"Error requesting '/{path}': " + message
+        super().__init__(message)
+
+
+@overload
+async def post(
+    url: str,
+    payload: str,
+    headers: dict[str, str] | None = None,
+    *,
+    return_json: bool = False,
+) -> Response: ...
+
+
+@overload
+async def post(
+    url: str,
+    payload: dict[str, Any],
+    headers: dict[str, str] | None = None,
+    *,
+    return_json: bool = False,
+) -> dict[str, Any]: ...
+
+
+async def post(
+    url: str,
+    payload: str | dict[str, Any],
+    headers: dict[str, str] | None = None,
+    *,
+    return_json: bool = False,
+) -> Response | dict[str, Any]:
+    if isinstance(payload, dict):
+        payload = json.dumps(payload, ensure_ascii=True)
+
+    debug("Requesting '%s' with payload: %s", url, payload)
+    resp = await fetch(
+        url,
+        method=HTTPMethod.POST,
+        headers=headers,
+        body=payload,
+    )
+    debug("Got response: %s, (%d)", resp.status_text, resp.status)
+
+    if not resp.ok:
+        await _handle_api_error(resp, url)
+
+    if return_json:
+        return await _get_json_or_raise(resp, url)
+
+    return resp
+
+
+async def _handle_api_error(resp: Response, path: str) -> None:
+    text = await resp.text()
+    msg = f"HTTP {resp.status}\n{text[:300]}"
+    raise FetchError(msg, path=path, status=resp.status)
+
+
+async def _get_json_or_raise(resp: Response, path: str) -> Any:
+    try:
+        json_data = await resp.json()
+    except Exception as e:
+        raise FetchError("Invalid JSON", path=path) from e
+
+    debug("Got JSON: %s", json_data)
+    return json_data
