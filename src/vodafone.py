@@ -45,11 +45,18 @@ class VodafoneClient:
 
     async def _post_json(self, path: str, payload: dict[str, Any]) -> Any:
         url = f"{self._BASE}/{path.lstrip('/')}"
+        json_string = json.dumps(payload, ensure_ascii=True)
+        LOGGER.debug(
+            "Requesting '%s' with with headers: %s, payload: %s",
+            url,
+            self._headers,
+            json_string,
+        )
         resp = await fetch(
             url,
             method=HTTPMethod.POST,
             headers=self._headers,
-            body=json.dumps(payload, ensure_ascii=True),
+            body=json_string,
         )
         LOGGER.debug("Vodafone API response for %s: HTTP %d", path, resp.status)
 
