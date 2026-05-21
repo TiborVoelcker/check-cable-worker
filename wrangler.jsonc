@@ -12,6 +12,27 @@
 	],
 	"observability": {
 		"enabled": true
+	},
+	"triggers": {
+		"crons": [
+			"*/5 * * * *"
+		]
+	},
+	"vars": {
+		"NTFY_BASE_URL": "https://ntfy.sh",
+		"NTFY_TOPIC_SUFFIX": "vodafone-faults"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "STATE"
+		}
+	],
+	"secrets": {
+		"required": [
+			"VODAFONE_API_KEY",
+			"VODAFONE_ADDRESS_JSON",
+			"NTFY_TOPIC_PREFIX",
+		]
 	}
 	/**
 	 * Smart Placement

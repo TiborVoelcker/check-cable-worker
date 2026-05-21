@@ -1,0 +1,12 @@
+# Copy to .dev.vars and fill in real values.
+
+# Vodafone API key (x-apikey header)
+VODAFONE_API_KEY=
+
+# Address used for validateAddress. Keep as JSON string.
+# Example:
+# VODAFONE_ADDRESS_JSON={"zip":"12345","city":"Berlin","street":"Street","streetNumber":"11"}
+VODAFONE_ADDRESS_JSON=
+
+# NTFY topic (treat as secret when using public ntfy.sh)
+NTFY_TOPIC_PREFIX=

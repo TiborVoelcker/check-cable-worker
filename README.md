@@ -20,4 +20,21 @@ uv sync
 ```
 
 Then point your editor's Python plugin at the `.venv` directory. You should then have working
+
+### Scheduled (cron) testing
+
+This Worker uses a `scheduled()` handler (Cron Trigger). To test it locally:
+
+```sh
+uv run pywrangler dev --test-scheduled
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*"
+```
+
+### Local secrets
+
+Create a `.dev.vars` file (see `.dev.vars.example`) with:
+
+- `VODAFONE_API_KEY`
+- `VODAFONE_ADDRESS_JSON` (JSON string with keys `zip`, `city`, `street`, `streetNumber`)
+- `NTFY_TOPIC_REFIX` (treat as secret when using public `ntfy.sh`)
 autocomplete and type information in your editor.
