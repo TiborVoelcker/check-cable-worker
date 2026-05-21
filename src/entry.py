@@ -1,4 +1,3 @@
-import logging
 from typing import Any
 
 from workers import WorkerEntrypoint
@@ -11,8 +10,6 @@ from ntfy_client import NtfyClient, ntfy_error_manager
 
 class Default(WorkerEntrypoint):
     async def scheduled(self, *_args: Any) -> None:
-        logging.basicConfig(level=logging.DEBUG)
-
         config = AppConfig.model_validate(self.env.to_py())
         ntfy_client = NtfyClient(config.ntfy_base_url, config.ntfy_topic)
 

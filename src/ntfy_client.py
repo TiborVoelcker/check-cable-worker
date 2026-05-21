@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-import logging
 from contextlib import asynccontextmanager
 from http import HTTPMethod
 from typing import TYPE_CHECKING
 
 from workers import fetch
 
+from utils import debug, info
+
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable
-
-LOGGER = logging.getLogger(__name__)
 
 
 class NtfyError(Exception):
@@ -40,7 +39,7 @@ class NtfyClient:
         if priority is not None:
             headers["x-priority"] = str(priority)
 
-        LOGGER.debug(
+        debug(
             "Publishing to NTFY: title=%r, tags=%r, priority=%r",
             title,
             tags,
@@ -52,13 +51,13 @@ class NtfyClient:
             headers=headers,
             body=message,
         )
-        LOGGER.debug("NTFY publish response: HTTP %d", resp.status)
+        debug("NTFY publish response: HTTP %d", resp.status)
         if not resp.ok:
             body = await resp.text()
             raise NtfyError(f"NTFY publish failed (HTTP {resp.status}: {body[:300]})")
 
     async def publish_error(self, error: Exception) -> None:
-        LOGGER.info("Publishing error to NTFY: %s", error)
+        info("Publishing error to NTFY: %s", error)
         await self.publish(
             title="Error in check-cable-worker",
             message=str(error),
@@ -74,5 +73,5 @@ async def ntfy_error_manager(base_url: str, topic: str) -> AsyncGenerator[NtfyCl
     try:
         yield client
     except Exception as e:
-        LOGGER.exception("Error in ntfy_error_manager context")
         await client.publish_error(e)
+        raise

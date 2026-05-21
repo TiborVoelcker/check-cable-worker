@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import logging
 from http import HTTPMethod
 from typing import TYPE_CHECKING, Any
 
@@ -9,11 +8,10 @@ from pydantic import TypeAdapter
 from workers import Response, fetch
 
 from app_state import FaultInfo
+from utils import FetchError, debug, info
 
 if TYPE_CHECKING:
     from config import VodafoneAddress
-
-LOGGER = logging.getLogger(__name__)
 
 
 class VodafoneApiError(Exception):
@@ -46,7 +44,7 @@ class VodafoneClient:
     async def _post_json(self, path: str, payload: dict[str, Any]) -> Any:
         url = f"{self._BASE}/{path.lstrip('/')}"
         json_string = json.dumps(payload, ensure_ascii=True)
-        LOGGER.debug(
+        debug(
             "Requesting '%s' with with headers: %s, payload: %s",
             url,
             self._headers,
@@ -58,7 +56,7 @@ class VodafoneClient:
             headers=self._headers,
             body=json_string,
         )
-        LOGGER.debug("Vodafone API response for %s: HTTP %d", path, resp.status)
+        debug("Vodafone API response for %s: HTTP %d", path, resp.status)
 
         if not resp.ok:
             await self._handle_api_error(resp, path)
@@ -76,7 +74,7 @@ class VodafoneClient:
         except Exception as e:
             raise VodafoneApiError("Invalid JSON", path=path) from e
 
-        LOGGER.debug("Vodafone API JSON for %s: %s", path, json_data)
+        debug("Vodafone API JSON for %s: %s", path, json_data)
         return json_data
 
     async def validate_address(self, address: VodafoneAddress) -> int:
@@ -93,7 +91,7 @@ class VodafoneClient:
         if not isinstance(first, dict) or "addressId" not in first:
             raise VodafoneApiError("Missing addressId", path="validateAddress")
 
-        LOGGER.debug("Validated address, got addressId: %s", first["addressId"])
+        debug("Validated address, got addressId: %s", first["addressId"])
 
         return int(first["addressId"])
 
@@ -112,7 +110,7 @@ class VodafoneClient:
     @staticmethod
     def _log_faults(faults: list[FaultInfo]) -> None:
         if not faults:
-            LOGGER.info("No faults found")
+            info("No faults found")
         else:
             for fault in faults:
-                LOGGER.info("Retrieved fault info: %s", fault.to_message())
+                info("Retrieved fault info: %s", fault.to_message())

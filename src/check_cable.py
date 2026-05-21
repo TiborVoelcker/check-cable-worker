@@ -3,7 +3,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 
-from app_state import LOGGER
+from utils import debug, info
 from vodafone import VodafoneApiError, VodafoneClient
 
 if TYPE_CHECKING:
@@ -41,16 +41,16 @@ async def run_scheduled(
             raise
 
     curr_faults = set(faults)
-    LOGGER.debug("Current fault IDs: %s", [fault.fault_id for fault in curr_faults])
+    debug("Current fault IDs: %s", [fault.fault_id for fault in curr_faults])
 
     prev_faults = set(app_state.prev_fault_infos)
-    LOGGER.debug("Previous fault IDs: %s", [fault.fault_id for fault in prev_faults])
+    debug("Previous fault IDs: %s", [fault.fault_id for fault in prev_faults])
 
     old_faults = curr_faults & prev_faults
-    LOGGER.info("Found %d old faults", len(old_faults))
+    info("Found %d old faults", len(old_faults))
 
     resolved_faults = prev_faults - curr_faults
-    LOGGER.info("Found %d resolved faults", len(resolved_faults))
+    info("Found %d resolved faults", len(resolved_faults))
     for fault in resolved_faults:
         await ntfy_client.publish(
             title=f"Vodafone: Fault {fault.fault_id} resolved",
@@ -59,7 +59,7 @@ async def run_scheduled(
             priority=2,
         )
     new_faults = curr_faults - prev_faults
-    LOGGER.info("Found %d new faults", len(new_faults))
+    info("Found %d new faults", len(new_faults))
     for fault in new_faults:
         await ntfy_client.publish(
             title=f"Vodafone: New fault {fault.fault_id}",

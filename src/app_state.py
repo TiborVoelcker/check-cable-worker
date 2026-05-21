@@ -1,18 +1,17 @@
 from __future__ import annotations
 
-import logging
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel, Field
+
+from utils import error
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
 
 STATE_KV_STORE_KEY = "state"
-
-LOGGER = logging.getLogger(__name__)
 
 
 class KVStore(Protocol):
@@ -65,8 +64,9 @@ async def app_state_manager(kv: KVStore) -> AsyncGenerator[AppState]:
     state = await AppState.load(kv)
     try:
         yield state
-    except Exception:
+    except Exception as e:
         state.last_run_errored = True
+        error("Error during scheduled run: %s", e)
         raise
     else:
         state.last_run_errored = False
